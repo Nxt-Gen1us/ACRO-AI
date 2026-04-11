@@ -1,0 +1,38 @@
+John Smith
+john.smith@email.com | +1-555-9876 | New York, NY
+linkedin.com/in/johnsmith | github.com/johnsmith
+
+PROFESSIONAL SUMMARY
+Full-stack software engineer with 5 years of experience building scalable web applications using React, Node.js, and AWS. Passionate about clean code and developer experience.
+
+SKILLS
+React, TypeScript, Node.js, Python, PostgreSQL, AWS, Docker, Kubernetes, GraphQL, REST APIs, Git, CI/CD, Redis, MongoDB
+
+WORK EXPERIENCE
+Senior Software Engineer — Acme Technologies, New York, NY
+Jan 2022 – Present
+- Led development of a microservices platform serving 200k daily active users
+- Reduced API response time by 40% through Redis caching and query optimization
+- Mentored a team of 4 junior engineers
+
+Software Engineer — StartupHub, Remote
+Jun 2019 – Dec 2021
+- Built React dashboards for real-time analytics
+- Designed and implemented REST APIs using Node.js and Express
+- Deployed applications on AWS ECS with Docker containers
+
+EDUCATION
+B.S. Computer Science — Columbia University, 2019
+
+PROJECTS
+E-Commerce Platform
+Built a full-stack e-commerce app with React, Node.js, and Stripe payments.
+Technologies: React, Node.js, PostgreSQL, Stripe, AWS S3
+
+Real-Time Chat App
+WebSocket-based chat application supporting 10k concurrent users.
+Technologies: Node.js, Socket.io, Redis, React
+
+CERTIFICATIONS
+AWS Certified Developer – Associate
+Google Cloud Professional Data Engineer
