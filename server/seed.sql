@@ -3,15 +3,15 @@
 -- ============================================================
 
 -- CANDIDATES
-INSERT INTO candidates (id, full_name, email, phone, location, summary) VALUES
-('c0000001-0000-0000-0000-000000000001', 'Sarah Chen',     'sarah.chen@email.com',    '+1-555-0101', 'San Francisco, CA', 'Senior frontend engineer with 6 years building scalable React apps.'),
-('c0000001-0000-0000-0000-000000000002', 'Alex Rivera',    'alex.rivera@email.com',   '+1-555-0102', 'Austin, TX',        'Full-stack developer passionate about Python and cloud infrastructure.'),
-('c0000001-0000-0000-0000-000000000003', 'Priya Patel',    'priya.patel@email.com',   '+1-555-0103', 'New York, NY',      'ML engineer with deep expertise in TensorFlow and MLOps pipelines.'),
-('c0000001-0000-0000-0000-000000000004', 'James Wilson',   'james.wilson@email.com',  '+1-555-0104', 'Seattle, WA',       'DevOps lead with 7 years managing Kubernetes clusters and CI/CD.'),
-('c0000001-0000-0000-0000-000000000005', 'Emily Zhang',    'emily.zhang@email.com',   '+1-555-0105', 'Boston, MA',        'Backend engineer specializing in Go microservices and gRPC.'),
-('c0000001-0000-0000-0000-000000000006', 'Marcus Johnson', 'marcus.johnson@email.com','+1-555-0106', 'Chicago, IL',       'Data scientist with strong SQL, Spark, and visualization skills.'),
-('c0000001-0000-0000-0000-000000000007', 'Aisha Malik',    'aisha.malik@email.com',   '+1-555-0107', 'Toronto, Canada',   'Cloud architect with AWS and GCP certifications, 8 years experience.'),
-('c0000001-0000-0000-0000-000000000008', 'David Kim',      'david.kim@email.com',     '+1-555-0108', 'Los Angeles, CA',   'Mobile developer focused on React Native and iOS Swift apps.')
+INSERT INTO candidates (id, full_name, email, phone, location, summary, job_role) VALUES
+('c0000001-0000-0000-0000-000000000001', 'Sarah Chen',     'sarah.chen@email.com',    '+1-555-0101', 'San Francisco, CA', 'Senior frontend engineer with 6 years building scalable React apps.', 'Frontend Developer'),
+('c0000001-0000-0000-0000-000000000002', 'Alex Rivera',    'alex.rivera@email.com',   '+1-555-0102', 'Austin, TX',        'Full-stack developer passionate about Python and cloud infrastructure.', 'Full Stack Developer'),
+('c0000001-0000-0000-0000-000000000003', 'Priya Patel',    'priya.patel@email.com',   '+1-555-0103', 'New York, NY',      'ML engineer with deep expertise in TensorFlow and MLOps pipelines.', 'Data Scientist'),
+('c0000001-0000-0000-0000-000000000004', 'James Wilson',   'james.wilson@email.com',  '+1-555-0104', 'Seattle, WA',       'DevOps lead with 7 years managing Kubernetes clusters and CI/CD.', 'DevOps Engineer'),
+('c0000001-0000-0000-0000-000000000005', 'Emily Zhang',    'emily.zhang@email.com',   '+1-555-0105', 'Boston, MA',        'Backend engineer specializing in Go microservices and gRPC.', 'Backend Developer'),
+('c0000001-0000-0000-0000-000000000006', 'Marcus Johnson', 'marcus.johnson@email.com','+1-555-0106', 'Chicago, IL',       'Data scientist with strong SQL, Spark, and visualization skills.', 'Data Scientist'),
+('c0000001-0000-0000-0000-000000000007', 'Aisha Malik',    'aisha.malik@email.com',   '+1-555-0107', 'Toronto, Canada',   'Cloud architect with AWS and GCP certifications, 8 years experience.', 'DevOps Engineer'),
+('c0000001-0000-0000-0000-000000000008', 'David Kim',      'david.kim@email.com',     '+1-555-0108', 'Los Angeles, CA',   'Mobile developer focused on React Native and iOS Swift apps.', 'Mobile Developer')
 ON CONFLICT (email) DO NOTHING;
 
 -- CANDIDATE SKILLS
@@ -105,15 +105,15 @@ INSERT INTO candidate_certifications (candidate_id, name, issuing_org, issue_dat
 ('c0000001-0000-0000-0000-000000000002', 'AWS Developer Associate',              'Amazon', '2022-11-05', '2025-11-05');
 
 -- JOB DESCRIPTIONS
-INSERT INTO job_descriptions (id, title, company, description, required_skills, preferred_skills, location, employment_type) VALUES
-('d1000001-0000-0000-0000-000000000001', 'Senior Frontend Engineer',  'TechCorp',    'Build next-gen React dashboards for our SaaS platform.',          '["React","TypeScript","Next.js"]',          '["GraphQL","Tailwind CSS","Testing"]',    'Remote',          'Full-time'),
-('d1000001-0000-0000-0000-000000000002', 'ML Engineer',               'AI Labs',     'Train and deploy NLP models at scale using TensorFlow.',          '["Python","TensorFlow","MLOps"]',           '["Kubernetes","Spark","PyTorch"]',        'San Francisco, CA','Full-time'),
-('d1000001-0000-0000-0000-000000000003', 'Full Stack Developer',      'StartupXYZ',  'Own the full product stack from API to UI.',                      '["Python","React","AWS"]',                  '["Docker","CI/CD","PostgreSQL"]',         'Austin, TX',      'Full-time'),
-('d1000001-0000-0000-0000-000000000004', 'DevOps Lead',               'CloudScale',  'Lead our platform reliability and deployment automation.',         '["Kubernetes","Terraform","AWS"]',          '["GCP","Monitoring","Ansible"]',          'Remote',          'Full-time'),
-('d1000001-0000-0000-0000-000000000005', 'Backend Engineer Go',       'FinTechCo',   'Build high-performance microservices for financial transactions.',  '["Go","gRPC","PostgreSQL"]',                '["Redis","Kafka","Docker"]',              'Boston, MA',      'Full-time'),
-('d1000001-0000-0000-0000-000000000006', 'Data Scientist',            'DataInsights','Analyze large datasets and build predictive models.',              '["Python","SQL","Apache Spark"]',           '["Tableau","Kafka","Airflow"]',           'Chicago, IL',     'Full-time'),
-('d1000001-0000-0000-0000-000000000007', 'Cloud Architect',           'MegaCloud',   'Design and implement enterprise cloud infrastructure.',            '["AWS","Terraform","Docker"]',              '["GCP","Kubernetes","CI/CD"]',            'Remote',          'Contract'),
-('d1000001-0000-0000-0000-000000000008', 'Mobile Developer',          'AppStudio',   'Build cross-platform mobile apps for iOS and Android.',            '["React Native","TypeScript","Firebase"]',  '["Swift","Redux","Jest"]',               'Los Angeles, CA', 'Full-time')
+INSERT INTO job_descriptions (id, title, company, description, required_skills, preferred_skills, location, employment_type, job_role) VALUES
+('d1000001-0000-0000-0000-000000000001', 'Senior Frontend Engineer',  'TechCorp',    'Build next-gen React dashboards for our SaaS platform.',          '["React","TypeScript","Next.js"]',          '["GraphQL","Tailwind CSS","Testing"]',    'Remote',          'Full-time', 'Frontend Developer'),
+('d1000001-0000-0000-0000-000000000002', 'ML Engineer',               'AI Labs',     'Train and deploy NLP models at scale using TensorFlow.',          '["Python","TensorFlow","MLOps"]',           '["Kubernetes","Spark","PyTorch"]',        'San Francisco, CA','Full-time', 'Data Scientist'),
+('d1000001-0000-0000-0000-000000000003', 'Full Stack Developer',      'StartupXYZ',  'Own the full product stack from API to UI.',                      '["Python","React","AWS"]',                  '["Docker","CI/CD","PostgreSQL"]',         'Austin, TX',      'Full-time', 'Full Stack Developer'),
+('d1000001-0000-0000-0000-000000000004', 'DevOps Lead',               'CloudScale',  'Lead our platform reliability and deployment automation.',         '["Kubernetes","Terraform","AWS"]',          '["GCP","Monitoring","Ansible"]',          'Remote',          'Full-time', 'DevOps Engineer'),
+('d1000001-0000-0000-0000-000000000005', 'Backend Engineer Go',       'FinTechCo',   'Build high-performance microservices for financial transactions.',  '["Go","gRPC","PostgreSQL"]',                '["Redis","Kafka","Docker"]',              'Boston, MA',      'Full-time', 'Backend Developer'),
+('d1000001-0000-0000-0000-000000000006', 'Data Scientist',            'DataInsights','Analyze large datasets and build predictive models.',              '["Python","SQL","Apache Spark"]',           '["Tableau","Kafka","Airflow"]',           'Chicago, IL',     'Full-time', 'Data Scientist'),
+('d1000001-0000-0000-0000-000000000007', 'Cloud Architect',           'MegaCloud',   'Design and implement enterprise cloud infrastructure.',            '["AWS","Terraform","Docker"]',              '["GCP","Kubernetes","CI/CD"]',            'Remote',          'Contract', 'DevOps Engineer'),
+('d1000001-0000-0000-0000-000000000008', 'Mobile Developer',          'AppStudio',   'Build cross-platform mobile apps for iOS and Android.',            '["React Native","TypeScript","Firebase"]',  '["Swift","Redux","Jest"]',               'Los Angeles, CA', 'Full-time', 'Mobile Developer')
 ON CONFLICT DO NOTHING;
 
 -- CANDIDATE MATCHES

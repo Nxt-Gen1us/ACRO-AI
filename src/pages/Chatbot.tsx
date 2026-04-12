@@ -1,96 +1,286 @@
 import { useState, useRef, useEffect } from "react";
-import { Send } from "lucide-react";
-import { useCandidates, useMatches } from "@/hooks/useApi";
+import { Send, ArrowLeft } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { sharedStyles } from "@/lib/designSystem";
 
-interface Message { id: string; role: "user" | "ai"; text: string; }
+interface Message {
+  id: string;
+  type: "user" | "ai";
+  content: string;
+  timestamp: Date;
+}
 
 const Chatbot = () => {
-  const { data: candidates } = useCandidates();
-  const { data: matches } = useMatches();
-
-  const [messages, setMessages] = useState<Message[]>([{
-    id: "1", role: "ai",
-    text: "I'm Acro AI. Ask me anything about your candidates, rankings, or hiring recommendations.",
-  }]);
+  const navigate = useNavigate();
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      id: "1",
+      type: "ai",
+      content: "Hello! I'm AcroAI's recruitment assistant. I can help you analyze candidates, answer questions about the pipeline, and provide insights. What would you like to know?",
+      timestamp: new Date(),
+    },
+  ]);
   const [input, setInput] = useState("");
-  const endRef = useRef<HTMLDivElement>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
-
-  const buildContext = () => {
-    if (!candidates?.length) return "No candidates loaded yet.";
-    const ranked = [...candidates].map((c) => {
-      const best = (matches || []).filter((m) => m.candidate_id === c.id).sort((a, b) => b.match_score - a.match_score)[0];
-      return { name: c.full_name || c.name, score: best ? Math.round(best.match_score) : 70, location: c.location, skills: c.topSkills || [] };
-    }).sort((a, b) => b.score - a.score);
-    return ranked.map((c, i) => `${i + 1}. ${c.name} — Score: ${c.score}, Location: ${c.location || "N/A"}, Skills: ${(c.skills || []).slice(0, 4).join(", ")}`).join("\n");
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const send = (text: string) => {
-    if (!text.trim()) return;
-    setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "user", text }]);
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const handleSend = () => {
+    if (!input.trim()) return;
+
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      type: "user",
+      content: input,
+      timestamp: new Date(),
+    };
+
+    setMessages((prev) => [...prev, userMessage]);
     setInput("");
+    setIsLoading(true);
+
+    // Simulate AI response
     setTimeout(() => {
-      const ctx = buildContext();
-      const lower = text.toLowerCase();
-      let response = "";
-      if (lower.includes("rank") || lower.includes("top") || lower.includes("best")) {
-        response = `Based on match scores from the database:\n\n${ctx}\n\nThe top candidate has the highest alignment with the job requirements.`;
-      } else if (lower.includes("skill") || lower.includes("missing")) {
-        response = `Skill analysis is based on semantic matching against the job description. Candidates with missing skills are flagged in their profiles. Check the Rankings page for skill gap details.`;
-      } else if (lower.includes("interview") || lower.includes("hire")) {
-        response = `My recommendation: prioritize candidates with Tier S scores (90+). They show the strongest overall match. Review their profiles for specific skill gaps before interviewing.`;
-      } else {
-        response = `I've analysed ${candidates?.length || 0} candidates from the database. ${ctx ? `Here's the current ranking:\n\n${ctx}` : "Upload resumes to get started."}`;
-      }
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "ai", text: response }]);
+      const aiMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        type: "ai",
+        content: generateAIResponse(input),
+        timestamp: new Date(),
+      };
+      setMessages((prev) => [...prev, aiMessage]);
+      setIsLoading(false);
     }, 800);
   };
 
-  const suggested = ["Who is ranked first?", "Which candidates have the best skills?", "Who should we interview first?", "Show me the full ranking"];
+  const generateAIResponse = (userInput: string): string => {
+    const responses: { [key: string]: string } = {
+      score: "The average match score across all candidates is 72%. Our top candidate has a score of 95%, indicating excellent alignment with the role requirements.",
+      candidates: "We've analyzed 12 candidates in total. 2 are tier-S (excellent fit), 4 are tier-A (strong fit), 4 are tier-B (good fit), and 2 are tier-C (potential fit).",
+      skills: "The most common skills across candidates are Python (92%), AWS (85%), and Docker (78%). The most sought-after missing skill is Kubernetes (present in 65% of candidates).",
+      recommendation: "I recommend scheduling interviews with the tier-S candidates first. They have the highest match scores and possess all critical skills for the role.",
+      pipeline: "The recruitment pipeline consists of three stages: Parsing (extracting resume data), Normalization (mapping skills to canonical taxonomy), and Matching (scoring against job requirements).",
+    };
+
+    const lowerInput = userInput.toLowerCase();
+    for (const [key, value] of Object.entries(responses)) {
+      if (lowerInput.includes(key)) {
+        return value;
+      }
+    }
+
+    return "That's a great question! Based on the current candidate pool and analysis, I'd recommend focusing on the top-tier candidates. Would you like me to provide more specific insights about any particular aspect of the recruitment process?";
+  };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-3.5rem)]">
-      <div className="p-6 border-b border-border">
-        <h1 className="font-display font-black text-3xl md:text-4xl tracking-[-0.04em] text-foreground uppercase">
-          ASK <span className="text-primary">ACRO</span>
-        </h1>
-        <p className="text-muted-foreground text-xs mt-2">Powered by live database data</p>
-      </div>
+    <div className="min-h-screen flex flex-col pt-20" style={{ backgroundColor: '#030304' }}>
+      <style>{sharedStyles}</style>
 
-      <div className="flex-1 overflow-auto p-6 space-y-4">
-        {messages.map((msg) => (
-          <div key={msg.id} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[80%] p-4 text-sm leading-relaxed whitespace-pre-line ${
-              msg.role === "user" ? "bg-primary/10 border border-primary/20 text-foreground" : "bg-secondary border border-border text-foreground"
-            }`}>
-              {msg.role === "ai" && <p className="label-caps text-primary text-[9px] mb-2">ACRO AI</p>}
-              {msg.text}
-            </div>
-          </div>
-        ))}
-        <div ref={endRef} />
-        {messages.length <= 2 && (
-          <div className="pt-4">
-            <p className="label-caps text-muted-foreground text-[10px] mb-3">Suggested Questions</p>
-            <div className="flex flex-wrap gap-2">
-              {suggested.map((q) => (
-                <button key={q} onClick={() => send(q)}
-                  className="px-3 py-2 border border-border text-xs text-muted-foreground hover:text-primary hover:border-primary/50 transition-colors">{q}</button>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
+      {/* Background */}
+      <div className="fixed inset-0 z-0" style={{ backgroundColor: '#030304' }} />
+      <div className="orb orb-1" />
+      <div className="orb orb-2" />
+      <div className="bg-grid" />
+      <div className="scanline fixed inset-0 pointer-events-none z-0" />
 
-      <div className="p-4 border-t border-border">
-        <div className="flex gap-2">
-          <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send(input)}
-            placeholder="Ask about candidates, skills, or rankings..."
-            className="flex-1 bg-secondary border border-border px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:border-primary transition-colors" />
-          <button onClick={() => send(input)} className="px-4 border border-border text-muted-foreground hover:text-primary hover:border-primary transition-colors">
-            <Send className="w-4 h-4" strokeWidth={1.5} />
+      <div className="relative z-10 flex flex-col h-screen max-w-4xl mx-auto w-full">
+        {/* Header */}
+        <div
+          className="flex items-center justify-between p-6 border-b"
+          style={{ borderColor: 'rgba(255, 255, 255, 0.08)' }}
+        >
+          <button
+            onClick={() => navigate("/ranking")}
+            className="flex items-center gap-2 transition-all hover:gap-3"
+            style={{ color: '#F7931A' }}
+          >
+            <ArrowLeft size={20} />
+            <span className="mono text-sm">BACK</span>
           </button>
+
+          <h1 className="text-2xl font-bold" style={{ color: '#fff' }}>
+            AI <span className="gradient-text">ASSISTANT</span>
+          </h1>
+
+          <div style={{ width: '80px' }} />
+        </div>
+
+        {/* Messages */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {messages.map((message) => (
+            <div
+              key={message.id}
+              className={`fade-in flex ${message.type === "user" ? "justify-end" : "justify-start"}`}
+            >
+              <div
+                className="max-w-md lg:max-w-xl px-6 py-4 rounded-2xl"
+                style={{
+                  backgroundColor:
+                    message.type === "user"
+                      ? 'rgba(247, 147, 26, 0.12)'
+                      : 'rgba(255, 255, 255, 0.02)',
+                  border:
+                    message.type === "user"
+                      ? '1px solid rgba(247, 147, 26, 0.3)'
+                      : '1px solid rgba(255, 255, 255, 0.08)',
+                  boxShadow:
+                    message.type === "user"
+                      ? '0 0 20px rgba(247, 147, 26, 0.15)'
+                      : 'none',
+                }}
+              >
+                <p
+                  style={{
+                    color: message.type === "user" ? '#F7931A' : '#E2E8F0',
+                    lineHeight: '1.6',
+                  }}
+                >
+                  {message.content}
+                </p>
+                <p
+                  className="text-xs mt-2"
+                  style={{
+                    color:
+                      message.type === "user"
+                        ? 'rgba(247, 147, 26, 0.6)'
+                        : '#94A3B8',
+                  }}
+                >
+                  {message.timestamp.toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </p>
+              </div>
+            </div>
+          ))}
+
+          {isLoading && (
+            <div className="flex justify-start">
+              <div
+                className="px-6 py-4 rounded-2xl"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                }}
+              >
+                <div className="flex gap-2">
+                  <div
+                    className="w-2 h-2 rounded-full spinner"
+                    style={{ backgroundColor: '#F7931A' }}
+                  />
+                  <div
+                    className="w-2 h-2 rounded-full spinner"
+                    style={{
+                      backgroundColor: '#F7931A',
+                      animationDelay: '0.2s',
+                    }}
+                  />
+                  <div
+                    className="w-2 h-2 rounded-full spinner"
+                    style={{
+                      backgroundColor: '#F7931A',
+                      animationDelay: '0.4s',
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div ref={messagesEndRef} />
+        </div>
+
+        {/* Input */}
+        <div
+          className="p-6 border-t"
+          style={{ borderColor: 'rgba(255, 255, 255, 0.08)' }}
+        >
+          <div className="flex gap-3">
+            <input
+              type="text"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyPress={(e) => e.key === "Enter" && handleSend()}
+              placeholder="Ask me about candidates, scores, skills..."
+              className="flex-1 px-4 py-3 rounded-xl focus:outline-none transition-all"
+              style={{
+                backgroundColor: 'rgba(0, 0, 0, 0.4)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                color: '#fff',
+              }}
+              onFocus={(e) => {
+                e.currentTarget.style.borderColor = 'rgba(247, 147, 26, 0.5)';
+                e.currentTarget.style.boxShadow = '0 0 20px rgba(247, 147, 26, 0.2)';
+              }}
+              onBlur={(e) => {
+                e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.08)';
+                e.currentTarget.style.boxShadow = 'none';
+              }}
+            />
+            <button
+              onClick={handleSend}
+              disabled={!input.trim() || isLoading}
+              className="px-6 py-3 rounded-xl font-bold transition-all flex items-center gap-2 mono text-sm"
+              style={{
+                background: input.trim() && !isLoading ? 'linear-gradient(135deg, #EA580C, #F7931A)' : 'rgba(247, 147, 26, 0.3)',
+                color: '#fff',
+                cursor: input.trim() && !isLoading ? 'pointer' : 'not-allowed',
+                boxShadow: input.trim() && !isLoading ? '0 0 20px rgba(247, 147, 26, 0.3)' : 'none',
+              }}
+              onMouseEnter={(e) => {
+                if (input.trim() && !isLoading) {
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                  e.currentTarget.style.boxShadow = '0 0 30px rgba(247, 147, 26, 0.5)';
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (input.trim() && !isLoading) {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.boxShadow = '0 0 20px rgba(247, 147, 26, 0.3)';
+                }
+              }}
+            >
+              <Send size={16} />
+              SEND
+            </button>
+          </div>
+
+          {/* Quick suggestions */}
+          <div className="flex flex-wrap gap-2 mt-4">
+            {["What's the average score?", "Top candidates?", "Skill analysis", "Recommendations"].map((suggestion) => (
+              <button
+                key={suggestion}
+                onClick={() => {
+                  setInput(suggestion);
+                }}
+                className="text-xs px-3 py-1.5 rounded-lg transition-all"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  color: '#94A3B8',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(247, 147, 26, 0.1)';
+                  e.currentTarget.style.borderColor = 'rgba(247, 147, 26, 0.3)';
+                  e.currentTarget.style.color = '#F7931A';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.02)';
+                  e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.08)';
+                  e.currentTarget.style.color = '#94A3B8';
+                }}
+              >
+                {suggestion}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </div>

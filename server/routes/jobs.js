@@ -6,9 +6,18 @@ const router = Router();
 // GET all jobs
 router.get("/", async (req, res) => {
   try {
-    const { rows } = await pool.query(
-      "SELECT * FROM job_descriptions ORDER BY created_at DESC"
-    );
+    const { job_role } = req.query;
+    let query = "SELECT * FROM job_descriptions";
+    const params = [];
+    
+    if (job_role) {
+      query += " WHERE job_role = $1";
+      params.push(job_role);
+    }
+    
+    query += " ORDER BY created_at DESC";
+    
+    const { rows } = await pool.query(query, params);
     res.json(rows);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -38,14 +47,30 @@ router.get("/:id", async (req, res) => {
 
 // POST create job
 router.post("/", async (req, res) => {
-  const { title, company, description, required_skills, preferred_skills, location, employment_type } = req.body;
+  const { title, company, description, required_skills, preferred_skills, location, employment_type, job_role } = req.body;
   try {
     const { rows } = await pool.query(
-      `INSERT INTO job_descriptions (title, company, description, required_skills, preferred_skills, location, employment_type)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-      [title, company, description, JSON.stringify(required_skills), JSON.stringify(preferred_skills), location, employment_type]
+      `INSERT INTO job_descriptions (title, company, description, required_skills, preferred_skills, location, employment_type, job_role)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+      [title, company, description, JSON.stringify(required_skills), JSON.stringify(preferred_skills), location, employment_type, job_role || 'Software Developer']
     );
     res.status(201).json(rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET unique job roles from jobs
+router.get("/job-roles", async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT DISTINCT job_role, COUNT(*) as count
+      FROM job_descriptions
+      WHERE job_role IS NOT NULL
+      GROUP BY job_role
+      ORDER BY count DESC, job_role ASC
+    `);
+    res.json(rows);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

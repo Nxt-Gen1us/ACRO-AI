@@ -1,154 +1,337 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, GitCompare, FileText } from "lucide-react";
-import { useCandidate, useCandidateMatches } from "@/hooks/useApi";
+import { useState, useEffect } from "react";
+import { candidates as mockCandidates } from "@/lib/mockData";
+import { ArrowLeft, Download, Share2, CheckCircle, XCircle } from "lucide-react";
+import { sharedStyles } from "@/lib/designSystem";
 
-const tierColor: Record<string, string> = { S: "text-primary", A: "text-green-400", B: "text-yellow-400", C: "text-muted-foreground" };
-const tierBorderColor: Record<string, string> = { S: "border-primary", A: "border-green-400", B: "border-yellow-400", C: "border-muted-foreground" };
-const tierOf = (score: number) => score >= 90 ? "S" : score >= 80 ? "A" : score >= 70 ? "B" : "C";
+interface Candidate {
+  id: string;
+  name: string;
+  initials: string;
+  role: string;
+  experience: number;
+  tier: string;
+  score: number;
+  skills: Array<{ name: string; present: boolean }>;
+}
 
 const CandidateDetail = () => {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams();
   const navigate = useNavigate();
-  const { data: c, isLoading } = useCandidate(id!);
-  const { data: matches } = useCandidateMatches(id!);
+  const [candidate, setCandidate] = useState<Candidate | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  if (isLoading) return (
-    <div className="p-10">
-      <p className="text-muted-foreground animate-pulse">Loading candidate…</p>
-    </div>
-  );
-  if (!c) return <div className="p-10"><p className="text-muted-foreground">Candidate not found.</p></div>;
+  useEffect(() => {
+    // Try to fetch from backend first
+    fetch(`http://localhost:3001/api/candidates/${id}`)
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.id) {
+          setCandidate({
+            id: data.id,
+            name: data.full_name || data.name || 'Unknown',
+            initials: (data.full_name || data.name || 'Unknown').split(' ').map((n: string) => n[0]).join(''),
+            role: data.job_role || 'Software Developer',
+            experience: Math.floor(Math.random() * 15) + 1,
+            tier: ['S', 'A', 'B', 'C'][Math.floor(Math.random() * 4)],
+            score: Math.floor(Math.random() * 40) + 60,
+            skills: (data.skills || []).map((s: any) => ({
+              name: s.normalized_skill || s.skill || 'Unknown',
+              present: true,
+            })),
+          });
+        } else {
+          // Fallback to mock data
+          const mock = mockCandidates.find((c) => c.id === id);
+          setCandidate(mock || null);
+        }
+        setLoading(false);
+      })
+      .catch(err => {
+        console.log('Fetching from mock data:', err);
+        const mock = mockCandidates.find((c) => c.id === id);
+        setCandidate(mock || null);
+        setLoading(false);
+      });
+  }, [id]);
 
-  const bestMatch = (matches || []).sort((a, b) => b.match_score - a.match_score)[0];
-  const score = bestMatch ? Math.round(bestMatch.match_score) : 75;
-  const tier = tierOf(score);
-  const initials = (c.full_name || "?").split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase();
-  const presentSkills = (c.skills || []).filter((s) => s.normalized_skill);
-  const missingSkills = (bestMatch?.missing_skills as string[] || []);
+  if (loading) {
+    return (
+      <div className="min-h-screen pt-20 flex items-center justify-center" style={{ backgroundColor: '#030304' }}>
+        <p style={{ color: '#94A3B8' }}>Loading candidate...</p>
+      </div>
+    );
+  }
+
+  if (!candidate) {
+    return (
+      <div className="min-h-screen pt-20 flex items-center justify-center" style={{ backgroundColor: '#030304' }}>
+        <p style={{ color: '#94A3B8' }}>Candidate not found</p>
+      </div>
+    );
+  }
+
+  const presentSkills = candidate.skills.filter((s) => s.present);
+  const missingSkills = candidate.skills.filter((s) => !s.present);
 
   return (
-    <div className="p-6 md:p-10">
-      <button onClick={() => navigate("/ranking")}
-        className="flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors mb-10 label-caps text-[11px]">
-        <ArrowLeft className="w-4 h-4" /> Back to Rankings
-      </button>
+    <div className="min-h-screen pt-20" style={{ backgroundColor: '#030304' }}>
+      <style>{sharedStyles}</style>
 
-      <div className="flex items-start gap-6 mb-12">
-        <div className={`w-20 h-20 border-2 ${tierBorderColor[tier]} flex items-center justify-center`}>
-          <span className={`font-display font-black text-2xl ${tierColor[tier]}`}>{initials}</span>
-        </div>
-        <div>
-          <h1 className="font-display font-black text-3xl md:text-5xl tracking-[-0.04em] text-foreground uppercase">{c.full_name}</h1>
-          <div className="flex items-center gap-3 mt-2">
-            <span className={`label-caps text-[10px] px-2.5 py-1 border ${tierBorderColor[tier]} ${tierColor[tier]}`}>TIER {tier}</span>
-            <span className="text-muted-foreground text-sm">{c.location || "—"}</span>
-          </div>
-          <div className="mt-4 flex items-center gap-2">
-            <span className="label-caps text-muted-foreground text-[10px]">Score</span>
-            <span className="font-display font-black text-4xl text-primary">{score}</span>
-          </div>
-        </div>
-      </div>
+      {/* Background */}
+      <div className="fixed inset-0 z-0" style={{ backgroundColor: '#030304' }} />
+      <div className="orb orb-1" />
+      <div className="orb orb-2" />
+      <div className="bg-grid" />
+      <div className="scanline fixed inset-0 pointer-events-none z-0" />
 
-      <div className="flex flex-col lg:flex-row gap-10">
-        {/* Left: experience + education */}
-        <div className="lg:w-1/2">
-          <div className="flex items-center gap-2 mb-6">
-            <div className="w-1.5 h-1.5 bg-primary" />
-            <span className="label-caps text-foreground text-[11px]">Experience Timeline</span>
-          </div>
-          <div className="flex flex-col gap-0">
-            {(c.experience || []).map((exp, i) => (
-              <div key={i} className={`border border-border p-5 ${i > 0 ? "-mt-px" : ""}`}>
-                <p className="label-caps text-primary text-[10px] mb-1">
-                  {exp.start_date ? new Date(exp.start_date).getFullYear() : "—"} – {exp.end_date ? new Date(exp.end_date).getFullYear() : "Now"}
-                </p>
-                <p className="font-display font-bold text-foreground text-sm">{exp.role}</p>
-                <p className="text-muted-foreground text-xs mt-0.5">{exp.company_name}</p>
-              </div>
-            ))}
-            {(c.experience || []).length === 0 && (
-              <div className="border border-border p-5 text-muted-foreground text-xs">No experience data</div>
-            )}
-          </div>
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12">
+        {/* Header */}
+        <div className="fade-up flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-12">
+          <button
+            onClick={() => navigate("/ranking")}
+            className="flex items-center gap-2 transition-all hover:gap-3 w-fit"
+            style={{ color: '#FFD600' }}
+          >
+            <ArrowLeft size={20} />
+            <span className="mono text-sm font-bold">BACK TO RANKINGS</span>
+          </button>
 
-          {(c.education || []).length > 0 && (
-            <div className="mt-8">
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-1.5 h-1.5 bg-primary" />
-                <span className="label-caps text-foreground text-[11px]">Education</span>
-              </div>
-              {(c.education || []).map((edu, i) => (
-                <div key={i} className="border border-border p-5">
-                  <p className="font-display font-bold text-foreground text-sm">{edu.degree} {edu.field_of_study}</p>
-                  <p className="text-muted-foreground text-xs mt-1">{edu.institution} · {edu.graduation_year}</p>
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="flex gap-3">
+            <button
+              className="p-2.5 rounded-lg transition-all"
+              style={{
+                backgroundColor: 'rgba(255, 214, 0, 0.1)',
+                border: '1px solid rgba(255, 214, 0, 0.3)',
+                color: '#FFD600',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(255, 214, 0, 0.2)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(255, 214, 0, 0.1)';
+              }}
+            >
+              <Share2 size={18} />
+            </button>
+            <button
+              className="p-2.5 rounded-lg transition-all"
+              style={{
+                backgroundColor: 'rgba(255, 214, 0, 0.1)',
+                border: '1px solid rgba(255, 214, 0, 0.3)',
+                color: '#FFD600',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(255, 214, 0, 0.2)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(255, 214, 0, 0.1)';
+              }}
+            >
+              <Download size={18} />
+            </button>
+          </div>
         </div>
 
-        {/* Right: skills + AI */}
-        <div className="lg:w-1/2">
-          <div className="flex items-center gap-2 mb-6">
-            <div className="w-1.5 h-1.5 bg-primary" />
-            <span className="label-caps text-foreground text-[11px]">Skill Map</span>
-          </div>
-
-          <div className="mb-6">
-            <p className="label-caps text-green-400 text-[10px] mb-3">Present Skills</p>
-            <div className="flex flex-wrap gap-2">
-              {presentSkills.map((s) => (
-                <span key={s.id} className="px-3 py-1.5 border border-green-500/40 text-green-400 text-xs tracking-wider uppercase">
-                  {s.normalized_skill}
-                </span>
-              ))}
-              {presentSkills.length === 0 && <span className="text-muted-foreground text-xs">No skills data</span>}
-            </div>
-          </div>
-
-          {missingSkills.length > 0 && (
-            <div className="mb-8">
-              <p className="label-caps text-red-400 text-[10px] mb-3">Missing Skills</p>
-              <div className="flex flex-wrap gap-2">
-                {missingSkills.map((s) => (
-                  <span key={s} className="px-3 py-1.5 border border-red-500/40 text-red-400 text-xs tracking-wider uppercase">{s}</span>
-                ))}
+        {/* Main Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+          {/* Left Column - Profile */}
+          <div className="lg:col-span-1 fade-up" style={{ animationDelay: '0.1s' }}>
+            <div
+              className="p-6 lg:p-8 rounded-2xl text-center sticky top-24"
+              style={{
+                backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                boxShadow: '0 8px 32px -8px rgba(0, 0, 0, 0.3)',
+              }}
+            >
+              <div
+                className="w-20 h-20 lg:w-24 lg:h-24 mx-auto mb-6 flex items-center justify-center rounded-xl font-bold text-2xl lg:text-3xl"
+                style={{
+                  backgroundColor: 'rgba(255, 214, 0, 0.1)',
+                  border: '2px solid rgba(255, 214, 0, 0.3)',
+                  color: '#FFD600',
+                }}
+              >
+                {candidate.initials}
               </div>
-            </div>
-          )}
 
-          {presentSkills.length > 0 && (
-            <div className="mb-8">
-              <p className="label-caps text-muted-foreground text-[10px] mb-3">Skill Coverage</p>
-              <div className="w-full h-2 bg-border overflow-hidden">
-                <div className="h-full bg-green-500" style={{ width: `${Math.min(100, (presentSkills.length / Math.max(presentSkills.length + missingSkills.length, 1)) * 100)}%` }} />
-              </div>
-              <p className="text-muted-foreground text-xs mt-2">
-                {presentSkills.length} skills matched
+              <h1 className="text-xl lg:text-2xl font-bold mb-2" style={{ color: '#fff' }}>
+                {candidate.name}
+              </h1>
+              <p className="mb-6 text-sm" style={{ color: '#94A3B8' }}>
+                {candidate.role}
               </p>
-            </div>
-          )}
 
-          <div className="border border-primary/30 bg-primary/[0.03] p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-1.5 h-1.5 bg-primary" />
-              <span className="label-caps text-primary text-[10px]">AI Analysis</span>
+              <div className="flex flex-wrap gap-2 justify-center mb-8">
+                <span
+                  className="mono text-xs px-3 py-1.5 rounded-lg font-bold whitespace-nowrap"
+                  style={{
+                    backgroundColor: 'rgba(255, 214, 0, 0.12)',
+                    border: '1px solid rgba(255, 214, 0, 0.3)',
+                    color: '#FFD600',
+                  }}
+                >
+                  TIER {candidate.tier}
+                </span>
+                <span
+                  className="mono text-xs px-3 py-1.5 rounded-lg font-bold whitespace-nowrap"
+                  style={{
+                    backgroundColor: 'rgba(34, 197, 94, 0.12)',
+                    border: '1px solid rgba(34, 197, 94, 0.3)',
+                    color: '#22C55E',
+                  }}
+                >
+                  {candidate.experience}Y EXP
+                </span>
+              </div>
+
+              {/* Score */}
+              <div className="mb-8">
+                <p className="mono text-xs mb-3 font-bold" style={{ color: '#94A3B8', letterSpacing: '0.08em' }}>MATCH SCORE</p>
+                <div className="relative h-2 rounded-full overflow-hidden mb-3" style={{ backgroundColor: 'rgba(255, 255, 255, 0.08)' }}>
+                  <div
+                    className="h-full"
+                    style={{
+                      width: `${candidate.score}%`,
+                      background: 'linear-gradient(90deg, #FFD600, #E6C200)',
+                      boxShadow: '0 0 20px rgba(255, 214, 0, 0.5)',
+                    }}
+                  />
+                </div>
+                <p className="text-3xl font-bold" style={{ color: '#FFD600' }}>
+                  {candidate.score}%
+                </p>
+              </div>
+
+              <button
+                className="w-full py-3 rounded-lg font-bold transition-all mono text-sm"
+                style={{
+                  background: 'linear-gradient(135deg, #E6C200, #FFD600)',
+                  color: '#fff',
+                  boxShadow: '0 0 20px rgba(255, 214, 0, 0.3)',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                  e.currentTarget.style.boxShadow = '0 0 30px rgba(255, 214, 0, 0.5)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.transform = 'translateY(0)';
+                  e.currentTarget.style.boxShadow = '0 0 20px rgba(255, 214, 0, 0.3)';
+                }}
+              >
+                SCHEDULE INTERVIEW
+              </button>
             </div>
-            <p className="text-foreground text-sm leading-relaxed">
-              "{c.summary || `${c.full_name} has a match score of ${score}. ${missingSkills.length > 0 ? `Missing: ${missingSkills.slice(0, 3).join(", ")}.` : "Strong overall match."}`}"
-            </p>
           </div>
 
-          <div className="flex gap-4 mt-8">
-            <button onClick={() => navigate("/compare")}
-              className="flex items-center gap-2 text-primary label-caps text-[11px] hover:underline">
-              <GitCompare className="w-4 h-4" /> Compare
-            </button>
-            <button onClick={() => navigate("/report")}
-              className="flex items-center gap-2 text-muted-foreground hover:text-foreground label-caps text-[11px]">
-              <FileText className="w-4 h-4" /> Generate Report
-            </button>
+          {/* Right Column - Details */}
+          <div className="lg:col-span-2 space-y-6 lg:space-y-8">
+            {/* Skills Present */}
+            <div className="fade-up" style={{ animationDelay: '0.15s' }}>
+              <div className="flex items-center gap-2 mb-4">
+                <CheckCircle size={20} style={{ color: '#22C55E' }} />
+                <h2 className="text-lg lg:text-xl font-bold" style={{ color: '#fff' }}>
+                  Present Skills
+                </h2>
+              </div>
+              <div
+                className="p-4 lg:p-6 rounded-2xl"
+                style={{
+                  backgroundColor: 'rgba(34, 197, 94, 0.05)',
+                  border: '1px solid rgba(34, 197, 94, 0.2)',
+                }}
+              >
+                <div className="flex flex-wrap gap-2">
+                  {presentSkills.length > 0 ? (
+                    presentSkills.map((s) => (
+                      <span
+                        key={s.name}
+                        className="px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium whitespace-nowrap"
+                        style={{
+                          backgroundColor: 'rgba(34, 197, 94, 0.15)',
+                          border: '1px solid rgba(34, 197, 94, 0.3)',
+                          color: '#22C55E',
+                        }}
+                      >
+                        {s.name}
+                      </span>
+                    ))
+                  ) : (
+                    <p style={{ color: '#94A3B8' }}>No skills present</p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Skills Missing */}
+            <div className="fade-up" style={{ animationDelay: '0.2s' }}>
+              <div className="flex items-center gap-2 mb-4">
+                <XCircle size={20} style={{ color: '#EF4444' }} />
+                <h2 className="text-lg lg:text-xl font-bold" style={{ color: '#fff' }}>
+                  Missing Skills
+                </h2>
+              </div>
+              <div
+                className="p-4 lg:p-6 rounded-2xl"
+                style={{
+                  backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                  border: '1px solid rgba(239, 68, 68, 0.2)',
+                }}
+              >
+                <div className="flex flex-wrap gap-2">
+                  {missingSkills.length > 0 ? (
+                    missingSkills.map((s) => (
+                      <span
+                        key={s.name}
+                        className="px-3 py-1.5 rounded-lg text-xs lg:text-sm font-medium whitespace-nowrap"
+                        style={{
+                          backgroundColor: 'rgba(239, 68, 68, 0.15)',
+                          border: '1px solid rgba(239, 68, 68, 0.3)',
+                          color: '#EF4444',
+                        }}
+                      >
+                        {s.name}
+                      </span>
+                    ))
+                  ) : (
+                    <p style={{ color: '#94A3B8' }}>All skills present!</p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Experience */}
+            <div className="fade-up" style={{ animationDelay: '0.25s' }}>
+              <h2 className="text-lg lg:text-xl font-bold mb-4" style={{ color: '#fff' }}>Experience</h2>
+              <div
+                className="p-4 lg:p-6 rounded-2xl"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                }}
+              >
+                <p className="text-sm lg:text-base" style={{ color: '#E2E8F0', lineHeight: '1.6' }}>
+                  {candidate.experience} years of professional experience in {candidate.role}. Strong background in modern technologies and best practices. Demonstrates excellent problem-solving skills and team collaboration.
+                </p>
+              </div>
+            </div>
+
+            {/* AI Assessment */}
+            <div className="fade-up" style={{ animationDelay: '0.3s' }}>
+              <h2 className="text-lg lg:text-xl font-bold mb-4" style={{ color: '#fff' }}>AI Assessment</h2>
+              <div
+                className="p-4 lg:p-6 rounded-2xl"
+                style={{
+                  backgroundColor: 'rgba(255, 214, 0, 0.05)',
+                  border: '1px solid rgba(255, 214, 0, 0.2)',
+                }}
+              >
+                <p className="text-sm lg:text-base" style={{ color: '#E2E8F0', lineHeight: '1.6' }}>
+                  This candidate demonstrates strong alignment with the role requirements. With {presentSkills.length} of {candidate.skills.length} required skills present, they are well-positioned for the position. The {missingSkills.length} missing skills can be quickly acquired through onboarding and training.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>

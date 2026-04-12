@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS candidates (
     phone      VARCHAR(50),
     location   VARCHAR(255),
     summary    TEXT,
+    job_role   VARCHAR(255),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -102,6 +103,7 @@ CREATE TABLE IF NOT EXISTS job_descriptions (
     preferred_skills JSONB,
     location         VARCHAR(255),
     employment_type  VARCHAR(50),
+    job_role         VARCHAR(255),
     posted_at        DATE DEFAULT CURRENT_DATE,
     created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -141,6 +143,7 @@ CREATE TABLE IF NOT EXISTS normalized_skills (
 
 -- Indexes
 CREATE INDEX IF NOT EXISTS idx_candidates_email       ON candidates(email);
+CREATE INDEX IF NOT EXISTS idx_candidates_job_role    ON candidates(job_role);
 CREATE INDEX IF NOT EXISTS idx_candidate_skills_cid   ON candidate_skills(candidate_id);
 CREATE INDEX IF NOT EXISTS idx_candidate_skills_name  ON candidate_skills(normalized_skill);
 CREATE INDEX IF NOT EXISTS idx_experience_cid         ON candidate_experience(candidate_id);
@@ -150,6 +153,7 @@ CREATE INDEX IF NOT EXISTS idx_certifications_cid     ON candidate_certification
 CREATE INDEX IF NOT EXISTS idx_publications_cid       ON candidate_publications(candidate_id);
 CREATE INDEX IF NOT EXISTS idx_resumes_cid            ON uploaded_resumes(candidate_id);
 CREATE INDEX IF NOT EXISTS idx_jobs_title             ON job_descriptions(title);
+CREATE INDEX IF NOT EXISTS idx_jobs_job_role          ON job_descriptions(job_role);
 CREATE INDEX IF NOT EXISTS idx_matches_candidate_id   ON candidate_matches(candidate_id);
 CREATE INDEX IF NOT EXISTS idx_matches_job_id         ON candidate_matches(job_id);
 CREATE INDEX IF NOT EXISTS idx_taxonomy_skill_name    ON skill_taxonomy(skill_name);

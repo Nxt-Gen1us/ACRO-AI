@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>ACRO AI — Evaluator Presentation</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #111; font-size: 13px; line-height: 1.7; }
+  .page { max-width: 800px; margin: 0 auto; padding: 48px 56px; }
+  h1 { font-size: 32px; font-weight: 900; text-transform: uppercase; letter-spacing: -1px; margin-bottom: 4px; }
+  h1 span { color: #ff4500; }
+  .subtitle { font-size: 13px; color: #888; text-transform: uppercase; letter-spacing: 3px; margin-bottom: 40px; }
+  .divider { width: 48px; height: 3px; background: #ff4500; margin: 16px 0 32px; }
+  .section { margin-bottom: 36px; page-break-inside: avoid; }
+  .section-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; color: #ff4500; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .section-title::before { content: ''; display: inline-block; width: 6px; height: 6px; background: #ff4500; }
+  h2 { font-size: 18px; font-weight: 900; text-transform: uppercase; letter-spacing: -0.5px; margin-bottom: 12px; }
+  p { margin-bottom: 10px; color: #222; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .tag { padding: 3px 10px; border: 1px solid #ddd; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: #555; }
+  .tag.primary { border-color: #ff4500; color: #ff4500; }
+  .agent-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 12px; }
+  .agent-card { border: 1px solid #eee; padding: 16px; }
+  .agent-card .agent-num { font-size: 28px; font-weight: 900; color: #f0f0f0; margin-bottom: 4px; }
+  .agent-card h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
+  .agent-card.a1 h3 { color: #ff4500; }
+  .agent-card.a2 h3 { color: #22c55e; }
+  .agent-card.a3 h3 { color: #eab308; }
+  .agent-card ul { padding-left: 14px; font-size: 11px; color: #444; }
+  .agent-card ul li { margin-bottom: 4px; }
+  .stack-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 12px; }
+  .stack-box { border: 1px solid #eee; padding: 14px; }
+  .stack-box h4 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: #888; margin-bottom: 8px; }
+  .stack-box p { font-size: 11px; color: #333; margin: 0; }
+  .highlight-box { border: 2px solid #ff4500; background: #fff8f5; padding: 16px 20px; margin-top: 12px; }
+  .highlight-box p { margin: 0; font-size: 12px; }
+  .unique-list { list-style: none; padding: 0; margin-top: 10px; }
+  .unique-list li { padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 12px; display: flex; gap: 12px; }
+  .unique-list li:last-child { border-bottom: none; }
+  .unique-list li .num { font-weight: 900; color: #ff4500; font-size: 18px; line-height: 1; min-width: 24px; }
+  .flow { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .flow-step { border: 1px solid #ddd; padding: 8px 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+  .flow-step.active { border-color: #ff4500; color: #ff4500; font-weight: 700; }
+  .flow-arrow { color: #ccc; font-size: 16px; }
+  .timing { font-size: 10px; color: #aaa; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 6px; }
+  .footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid #eee; display: flex; justify-content: space-between; font-size: 10px; color: #aaa; text-transform: uppercase; letter-spacing: 2px; }
+  @media print {
+    body { font-size: 12px; }
+    .page { padding: 32px 40px; }
+    .section { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="section-title">Hackathon Presentation Script</div>
+  <h1>ACRO <span>AI</span></h1>
+  <p class="subtitle">Multi-Agent Resume Parsing &amp; Intelligent Job Matching</p>
+  <div class="divider"></div>
+
+  <!-- Problem -->
+  <div class="section">
+    <div class="section-title">The Problem</div>
+    <h2>Why Current ATS Systems Fail</h2>
+    <p>Recruitment teams process thousands of resumes daily. Current Applicant Tracking Systems rely on rigid keyword matching — they miss qualified candidates who wrote "ReactJS" instead of "React", or "K8s" instead of "Kubernetes". A candidate with TensorFlow and PyTorch clearly knows Deep Learning, but the ATS doesn't infer that.</p>
+    <p>Three core failures: <strong>inconsistent resume formats</strong> (PDF, DOCX, creative layouts), <strong>terminology fragmentation</strong> (synonyms, abbreviations, aliases), and <strong>no semantic understanding</strong> (keyword search, not meaning search).</p>
+    <div class="highlight-box">
+      <p><strong>Our solution:</strong> A three-agent AI system that parses any format, normalizes all skill terminology, and performs semantic vector matching — not keyword matching.</p>
+    </div>
+  </div>
+
+  <!-- Pipeline Flow -->
+  <div class="section">
+    <div class="section-title">Pipeline Architecture</div>
+    <h2>How It Works</h2>
+    <div class="flow">
+      <div class="flow-step active">Upload Resume</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step active">Agent 1: Parse</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step active">Agent 2: Normalize</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step active">Agent 3: Match</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">Ranked Results</div>
+    </div>
+    <p style="margin-top:12px; font-size:11px; color:#666;">All three agents run automatically in sequence. Retry logic and graceful degradation ensure partial results are always returned even if one agent fails.</p>
+  </div>
+
+  <!-- Agents -->
+  <div class="section">
+    <div class="section-title">The Three Agents</div>
+    <h2>Agent Architecture</h2>
+    <div class="agent-grid">
+      <div class="agent-card a1">
+        <div class="agent-num">01</div>
+        <h3>Resume Parser</h3>
+        <ul>
+          <li>PDF, DOCX, TXT support</li>
+          <li>Multi-column layout handling</li>
+          <li>Groq llama-3.3-70b-versatile</li>
+          <li>Extracts: name, email, phone, location, summary, skills, experience, education, projects, certifications, publications</li>
+          <li>Regex fallback on LLM failure</li>
+          <li>Saves to 8 PostgreSQL tables</li>
+        </ul>
+      </div>
+      <div class="agent-card a2">
+        <div class="agent-num">02</div>
+        <h3>Skill Normalizer</h3>
+        <ul>
+          <li>50+ alias mappings</li>
+          <li>ReactJS → React</li>
+          <li>K8s → Kubernetes</li>
+          <li>15 inference rules</li>
+          <li>TensorFlow + PyTorch → Deep Learning (90% conf)</li>
+          <li>ChromaDB semantic search</li>
+          <li>Unknown skill flagging</li>
+        </ul>
+      </div>
+      <div class="agent-card a3">
+        <div class="agent-num">03</div>
+        <h3>Semantic Matcher</h3>
+        <ul>
+          <li>all-MiniLM-L6-v2 embeddings</li>
+          <li>384-dim vector space</li>
+          <li>Required skills: 70% weight</li>
+          <li>Preferred skills: 30% weight</li>
+          <li>Experience depth bonus (+7.5)</li>
+          <li>Project complexity bonus (+2.5)</li>
+          <li>Configurable threshold (0.4–0.9)</li>
+          <li>Gap analysis + upskill paths</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Orchestration -->
+  <div class="section">
+    <div class="section-title">Orchestration Layer</div>
+    <h2>Multi-Agent Coordination</h2>
+    <p>Agents communicate through a typed <strong>AgentMessage</strong> dataclass — a shared message protocol carrying parsed data, normalized skills, match results, and execution traces between agents.</p>
+    <div class="tag-row">
+      <div class="tag primary">Shared Message Protocol</div>
+      <div class="tag primary">ThreadPoolExecutor (Concurrent)</div>
+      <div class="tag primary">2x Retry + Exponential Backoff</div>
+      <div class="tag primary">Graceful Degradation</div>
+      <div class="tag primary">Per-Agent Latency Traces</div>
+      <div class="tag primary">Quality Scores</div>
+    </div>
+  </div>
+
+  <!-- What's Unique -->
+  <div class="section">
+    <div class="section-title">Differentiators</div>
+    <h2>What Makes This Unique</h2>
+    <ul class="unique-list">
+      <li>
+        <span class="num">1</span>
+        <div><strong>Semantic Understanding</strong> — "ReactJS" matches "React". "ML Engineering" matches "Machine Learning". Uses cosine similarity in 384-dimensional vector space, not string comparison.</div>
+      </li>
+      <li>
+        <span class="num">2</span>
+        <div><strong>Skill Inference</strong> — We don't just match what's written. TensorFlow + PyTorch implies Deep Learning. Kubernetes + Docker implies Container Orchestration. Surfaces candidates who undersell themselves.</div>
+      </li>
+      <li>
+        <span class="num">3</span>
+        <div><strong>Configurable Precision vs Recall</strong> — The threshold slider lets hiring managers tune the system. No other ATS exposes this control. Low threshold = cast wide net. High threshold = strict matching.</div>
+      </li>
+      <li>
+        <span class="num">4</span>
+        <div><strong>Zero Vendor Lock-in</strong> — Groq is free (14,400 req/day). sentence-transformers runs locally. PostgreSQL is open source. No per-query costs at scale.</div>
+      </li>
+      <li>
+        <span class="num">5</span>
+        <div><strong>Explainable Results</strong> — Every score is broken down: required match %, preferred match %, experience boost. Every gap has a specific upskilling path. No black box.</div>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Tech Stack -->
+  <div class="section">
+    <div class="section-title">Technology Stack</div>
+    <h2>Full Stack Overview</h2>
+    <div class="stack-grid">
+      <div class="stack-box">
+        <h4>Frontend</h4>
+        <p>React 18 · TypeScript · Vite · Tailwind CSS · TanStack Query · Recharts · Framer Motion · shadcn/ui</p>
+      </div>
+      <div class="stack-box">
+        <h4>Backend API</h4>
+        <p>Express.js · Node.js · PostgreSQL (12 tables) · SQLAlchemy · REST API</p>
+      </div>
+      <div class="stack-box">
+        <h4>AI Backend</h4>
+        <p>FastAPI · Python 3.14 · Groq llama-3.3-70b · sentence-transformers all-MiniLM-L6-v2 · ChromaDB · pdfplumber · python-docx</p>
+      </div>
+      <div class="stack-box">
+        <h4>Infrastructure</h4>
+        <p>3 concurrent servers: Frontend :8080 · Express :3001 · FastAPI :8000 · PostgreSQL :5432 · OpenAPI/Swagger docs</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Demo Flow -->
+  <div class="section">
+    <div class="section-title">Live Demo Flow</div>
+    <h2>What to Show Evaluators</h2>
+    <p><strong>/orchestrated</strong> — Upload 2–3 resumes (PDF + DOCX). Select a job. Click "Run All 3 Agents". Watch the pipeline indicator. See result cards with all 3 agents' data, ranked by match score. Best match highlighted.</p>
+    <p><strong>/job-ranking</strong> — Full leaderboard for any job. Every candidate ranked. Top match highlighted with matched/missing skills. Select up to 3 for comparison.</p>
+    <p><strong>/comparison</strong> — Side-by-side skill matrix. Required skills with checkmarks. AI recommendation for best hire.</p>
+    <p><strong>/agent2-test</strong> — Live alias normalization demo. Type "K8s" → see "Kubernetes". Type "TF" → see "TensorFlow". Shows inference rules table.</p>
+    <p><strong>/agent3-test</strong> — Custom match tester. Adjust threshold slider. See score breakdown in real time.</p>
+    <p><strong>/docs (FastAPI)</strong> — Full OpenAPI/Swagger documentation at localhost:8000/docs.</p>
+  </div>
+
+  <!-- Closing -->
+  <div class="section">
+    <div class="section-title">Closing Statement</div>
+    <div class="highlight-box">
+      <p style="font-size:13px; line-height:1.8;">"ACRO AI turns resume processing from a keyword lottery into an intelligent, explainable, configurable pipeline. Every decision is traceable. Every score is justified. Every gap has a path forward. That's what modern talent intelligence should look like."</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>ACRO AI — Multi-Agent Resume Intelligence</span>
+    <span>Hackathon 2026</span>
+  </div>
+
+</div>
+</body>
+</html>

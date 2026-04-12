@@ -14,7 +14,7 @@ dotenv.config();
 const app = express();
 const PORT = process.env.API_PORT || 3001;
 
-app.use(cors({ origin: "http://localhost:8080" }));
+app.use(cors({ origin: ["http://localhost:8080", "http://localhost:8081", "http://10.176.109.151:8081"] }));
 app.use(express.json());
 
 // Health check + DB connectivity test

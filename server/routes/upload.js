@@ -31,38 +31,75 @@ router.post("/", upload.single("resume"), async (req, res) => {
       contentType: req.file.mimetype,
     });
 
-    const aiResponse = await fetch("http://localhost:8000/api/v1/parse", {
-      method: "POST",
-      body:   form,
-      headers: form.getHeaders(),
-    });
+    console.log(`[UPLOAD] Forwarding ${req.file.originalname} (${req.file.size} bytes) to AI backend...`);
+
+    // Add timeout of 30 seconds for AI backend
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => {
+      console.log("[UPLOAD] Request timeout - aborting");
+      controller.abort();
+    }, 30000);
+
+    let aiResponse;
+    try {
+      aiResponse = await fetch("http://localhost:8000/api/v1/parse", {
+        method: "POST",
+        body:   form,
+        headers: form.getHeaders(),
+        signal: controller.signal,
+      });
+    } catch (fetchErr) {
+      clearTimeout(timeoutId);
+      console.error("[UPLOAD] Fetch error:", fetchErr.message);
+      throw fetchErr;
+    }
+
+    clearTimeout(timeoutId);
+    console.log(`[UPLOAD] AI response status: ${aiResponse.status}`);
 
     if (!aiResponse.ok) {
-      const err = await aiResponse.json();
-      return res.status(aiResponse.status).json({ error: err.detail || "AI parsing failed" });
+      const errText = await aiResponse.text();
+      console.error(`[UPLOAD] AI error (${aiResponse.status}):`, errText.substring(0, 500));
+      return res.status(aiResponse.status).json({ 
+        error: `AI parsing failed with status ${aiResponse.status}`,
+        detail: errText.substring(0, 200)
+      });
     }
 
     const result = await aiResponse.json();
+    console.log("[UPLOAD] AI parsing succeeded:", result.candidate_id);
 
     // Also log the upload in uploaded_resumes table
-    await pool.query(
-      `INSERT INTO uploaded_resumes (candidate_id, file_name, file_path, file_type, file_size_kb, parse_status)
-       VALUES ($1, $2, $3, $4, $5, 'completed')`,
-      [
-        result.candidate_id,
-        req.file.originalname,
-        `memory/${req.file.originalname}`,
-        path.extname(req.file.originalname),
-        Math.round(req.file.size / 1024),
-      ]
-    );
+    try {
+      await pool.query(
+        `INSERT INTO uploaded_resumes (candidate_id, file_name, file_path, file_type, file_size_kb, parse_status)
+         VALUES ($1, $2, $3, $4, $5, 'completed')`,
+        [
+          result.candidate_id,
+          req.file.originalname,
+          `memory/${req.file.originalname}`,
+          path.extname(req.file.originalname),
+          Math.round(req.file.size / 1024),
+        ]
+      );
+      console.log("[UPLOAD] Database entry created for", result.candidate_id);
+    } catch (dbErr) {
+      console.warn("[UPLOAD] DB insert failed (non-critical):", dbErr.message);
+      // Non-fatal - still return the result
+    }
 
     res.status(201).json(result);
   } catch (err) {
-    // If FastAPI is not running, fall back to basic DB insert
-    console.warn("FastAPI not available, using fallback:", err.message);
+    console.error("[UPLOAD] Error:", err.message);
+    if (err.name === 'AbortError') {
+      return res.status(504).json({
+        error: "AI parser request timed out after 30 seconds",
+        hint:  "Make sure FastAPI is running and responsive on port 8000"
+      });
+    }
     res.status(503).json({
-      error: "AI parser service unavailable. Make sure FastAPI is running on port 8000.",
+      error: "AI parser service unavailable",
+      message: err.message,
       hint:  "Run: cd ai-backend && python -m uvicorn main:app --reload --port 8000"
     });
   }

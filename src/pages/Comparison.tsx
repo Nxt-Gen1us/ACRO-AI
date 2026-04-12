@@ -1,83 +1,225 @@
+import { useNavigate } from "react-router-dom";
+import { candidates } from "@/lib/mockData";
+import { ArrowLeft, Zap } from "lucide-react";
+import { sharedStyles } from "@/lib/designSystem";
 import { useState } from "react";
-import { Trophy } from "lucide-react";
-import { useCandidates, useMatches } from "@/hooks/useApi";
-
-const tierColor: Record<string, string> = { S: "text-primary", A: "text-green-400", B: "text-yellow-400", C: "text-muted-foreground" };
-const tierBorderColor: Record<string, string> = { S: "border-primary", A: "border-green-400", B: "border-yellow-400", C: "border-muted-foreground" };
-const tierOf = (score: number) => score >= 90 ? "S" : score >= 80 ? "A" : score >= 70 ? "B" : "C";
 
 const Comparison = () => {
-  const { data: dbCandidates } = useCandidates();
-  const { data: matches } = useMatches();
+  const navigate = useNavigate();
+  const [selected, setSelected] = useState<string[]>([candidates[0].id, candidates[1].id]);
 
-  const candidates = (dbCandidates || []).map((c) => {
-    const bestMatch = (matches || []).filter((m) => m.candidate_id === c.id).sort((a, b) => b.match_score - a.match_score)[0];
-    const score = bestMatch ? Math.round(bestMatch.match_score) : 70;
-    const missingSkills: string[] = bestMatch?.missing_skills as string[] || [];
-    return { ...c, score, tier: tierOf(score), initials: (c.full_name || "?").split(" ").map((n: string) => n[0]).join("").slice(0, 2).toUpperCase(), name: c.full_name || c.name, missingSkills };
-  });
+  const selectedCandidates = candidates.filter((c) => selected.includes(c.id));
 
-  const [leftId, setLeftId] = useState(candidates[0]?.id || "");
-  const [rightId, setRightId] = useState(candidates[1]?.id || "");
-
-  const left = candidates.find((c) => c.id === leftId) || candidates[0];
-  const right = candidates.find((c) => c.id === rightId) || candidates[1];
-
-  if (!left || !right) return <div className="p-10"><p className="text-muted-foreground">Loading candidates…</p></div>;
-
-  const winner = left.score >= right.score ? left : right;
+  const allSkills = Array.from(
+    new Set(candidates.flatMap((c) => c.skills.map((s) => s.name)))
+  );
 
   return (
-    <div className="p-6 md:p-10">
-      <div className="mb-10">
-        <h1 className="font-display font-black text-4xl md:text-6xl tracking-[-0.05em] text-foreground uppercase leading-[0.9]">
-          HEAD TO<br /><span className="text-primary">HEAD</span>
-        </h1>
-        <div className="mt-6 w-12 h-[2px] bg-primary" />
-      </div>
+    <div className="min-h-screen pt-20" style={{ backgroundColor: '#030304' }}>
+      <style>{sharedStyles}</style>
 
-      <div className="flex flex-col md:flex-row gap-4 mb-10">
-        {[{ value: leftId, setter: setLeftId, label: "Candidate A" }, { value: rightId, setter: setRightId, label: "Candidate B" }].map(({ value, setter, label }) => (
-          <div key={label} className="flex-1">
-            <label className="label-caps text-muted-foreground text-[10px] mb-2 block">{label}</label>
-            <select value={value} onChange={(e) => setter(e.target.value)}
-              className="w-full bg-secondary border border-border p-3 text-foreground text-sm focus:outline-none focus:border-primary transition-colors appearance-none cursor-pointer">
-              {candidates.map((c) => <option key={c.id} value={c.id}>{c.name} — {c.score}</option>)}
-            </select>
-          </div>
-        ))}
-      </div>
+      {/* Background */}
+      <div className="fixed inset-0 z-0" style={{ backgroundColor: '#030304' }} />
+      <div className="orb orb-1" />
+      <div className="orb orb-2" />
+      <div className="bg-grid" />
+      <div className="scanline fixed inset-0 pointer-events-none z-0" />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-0">
-        {[left, right].map((c, idx) => (
-          <div key={c.id} className={`border border-border p-6 ${idx === 1 ? "md:order-3" : ""}`}>
-            <div className="flex items-center gap-3 mb-4">
-              <div className={`w-14 h-14 border-2 ${tierBorderColor[c.tier]} flex items-center justify-center`}>
-                <span className={`font-display font-black text-lg ${tierColor[c.tier]}`}>{c.initials}</span>
+      <div className="relative z-10 max-w-7xl mx-auto px-6 py-12">
+        {/* Header */}
+        <div className="fade-up flex items-center justify-between mb-12">
+          <button
+            onClick={() => navigate("/ranking")}
+            className="flex items-center gap-2 transition-all hover:gap-3"
+            style={{ color: '#F7931A' }}
+          >
+            <ArrowLeft size={20} />
+            <span className="mono text-sm font-bold">BACK</span>
+          </button>
+
+          <h1 className="text-4xl font-bold" style={{ color: '#fff' }}>
+            CANDIDATE <span className="gradient-text">COMPARISON</span>
+          </h1>
+
+          <div style={{ width: '80px' }} />
+        </div>
+
+        {/* Candidate Selector */}
+        <div className="fade-up mb-12 grid grid-cols-2 gap-6" style={{ animationDelay: '0.1s' }}>
+          {[0, 1].map((idx) => (
+            <div key={idx}>
+              <label className="mono text-xs mb-3 block font-bold" style={{ color: '#94A3B8', letterSpacing: '0.08em' }}>
+                CANDIDATE {idx + 1}
+              </label>
+              <select
+                value={selected[idx]}
+                onChange={(e) => {
+                  const newSelected = [...selected];
+                  newSelected[idx] = e.target.value;
+                  setSelected(newSelected);
+                }}
+                className="w-full p-3 rounded-lg focus:outline-none transition-all"
+                style={{
+                  backgroundColor: 'rgba(0, 0, 0, 0.4)',
+                  border: '1px solid rgba(255, 255, 255, 0.08)',
+                  color: '#fff',
+                }}
+              >
+                {candidates.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ))}
+        </div>
+
+        {/* Comparison Grid */}
+        <div className="fade-up space-y-8" style={{ animationDelay: '0.15s' }}>
+          {/* Scores */}
+          <div className="grid grid-cols-3 gap-6">
+            <div
+              className="p-6 rounded-2xl"
+              style={{
+                backgroundColor: 'rgba(255, 255, 255, 0.02)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+              }}
+            >
+              <p className="mono text-xs mb-6 font-bold" style={{ color: '#94A3B8', letterSpacing: '0.08em' }}>METRIC</p>
+              <div className="space-y-6">
+                <div>
+                  <p className="text-sm font-bold" style={{ color: '#E2E8F0' }}>Match Score</p>
+                </div>
+                <div>
+                  <p className="text-sm font-bold" style={{ color: '#E2E8F0' }}>Tier</p>
+                </div>
+                <div>
+                  <p className="text-sm font-bold" style={{ color: '#E2E8F0' }}>Experience</p>
+                </div>
+                <div>
+                  <p className="text-sm font-bold" style={{ color: '#E2E8F0' }}>Skills Match</p>
+                </div>
               </div>
+            </div>
+
+            {selectedCandidates.map((candidate) => (
+              <div
+                key={candidate.id}
+                className="p-6 rounded-2xl"
+                style={{
+                  backgroundColor: 'rgba(247, 147, 26, 0.05)',
+                  border: '1px solid rgba(247, 147, 26, 0.2)',
+                }}
+              >
+                <p className="font-bold mb-6 text-lg" style={{ color: '#F7931A' }}>
+                  {candidate.name}
+                </p>
+                <div className="space-y-6">
+                  <div>
+                    <p className="text-3xl font-bold" style={{ color: '#F7931A' }}>
+                      {candidate.score}%
+                    </p>
+                  </div>
+                  <div>
+                    <span
+                      className="mono text-xs px-2 py-1 rounded font-bold"
+                      style={{
+                        backgroundColor: 'rgba(247, 147, 26, 0.12)',
+                        border: '1px solid rgba(247, 147, 26, 0.3)',
+                        color: '#F7931A',
+                      }}
+                    >
+                      {candidate.tier}
+                    </span>
+                  </div>
+                  <div>
+                    <p style={{ color: '#E2E8F0', fontWeight: 'bold' }}>{candidate.experience}y</p>
+                  </div>
+                  <div>
+                    <p style={{ color: '#22C55E', fontWeight: 'bold' }}>
+                      {candidate.skills.filter((s) => s.present).length}/{candidate.skills.length}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Skills Comparison */}
+          <div
+            className="p-8 rounded-2xl overflow-x-auto"
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.02)',
+              border: '1px solid rgba(255, 255, 255, 0.08)',
+            }}
+          >
+            <h2 className="text-lg font-bold mb-6" style={{ color: '#fff' }}>Skills Breakdown</h2>
+            <table className="w-full text-sm">
+              <thead>
+                <tr style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
+                  <th className="text-left py-4 px-4 font-bold" style={{ color: '#94A3B8' }}>Skill</th>
+                  {selectedCandidates.map((c) => (
+                    <th key={c.id} className="text-center py-4 px-4 font-bold" style={{ color: '#94A3B8' }}>
+                      {c.name}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {allSkills.map((skill) => (
+                  <tr key={skill} style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.04)' }}>
+                    <td className="py-4 px-4" style={{ color: '#E2E8F0' }}>
+                      {skill}
+                    </td>
+                    {selectedCandidates.map((c) => {
+                      const skillData = c.skills.find((s) => s.name === skill);
+                      return (
+                        <td key={c.id} className="text-center py-4 px-4">
+                          {skillData ? (
+                            <span
+                              style={{
+                                color: skillData.present ? '#22C55E' : '#EF4444',
+                                fontWeight: 'bold',
+                                fontSize: '16px',
+                              }}
+                            >
+                              {skillData.present ? '✓' : '✗'}
+                            </span>
+                          ) : (
+                            <span style={{ color: '#94A3B8' }}>—</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* AI Recommendation */}
+          <div
+            className="p-8 rounded-2xl"
+            style={{
+              backgroundColor: 'rgba(247, 147, 26, 0.05)',
+              border: '1px solid rgba(247, 147, 26, 0.2)',
+              boxShadow: '0 0 20px rgba(247, 147, 26, 0.15)',
+            }}
+          >
+            <div className="flex items-start gap-4">
+              <Zap size={24} style={{ color: '#F7931A', marginTop: '2px' }} />
               <div>
-                <p className="font-display font-bold text-foreground text-sm">{c.name}</p>
-                <p className="text-muted-foreground text-xs">{c.location || "—"}</p>
+                <h3 className="font-bold mb-3 text-lg" style={{ color: '#F7931A' }}>AI Recommendation</h3>
+                <p style={{ color: '#E2E8F0', lineHeight: '1.6' }}>
+                  Based on skill alignment and experience, <span style={{ color: '#F7931A', fontWeight: 'bold' }}>
+                    {selectedCandidates[0].score > selectedCandidates[1].score
+                      ? selectedCandidates[0].name
+                      : selectedCandidates[1].name}
+                  </span> is the stronger candidate for this role. They have better overall match score and more relevant experience.
+                </p>
               </div>
             </div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="label-caps text-muted-foreground text-[10px]">Score</span>
-              <span className="font-display font-black text-3xl text-foreground">{c.score}</span>
-            </div>
-            <div className="w-full h-1.5 bg-border mb-4">
-              <div className="h-full bg-primary" style={{ width: `${c.score}%` }} />
-            </div>
-            <span className={`label-caps text-[9px] px-2 py-0.5 border ${tierBorderColor[c.tier]} ${tierColor[c.tier]}`}>TIER {c.tier}</span>
-          </div>
-        ))}
-
-        <div className="border border-primary/30 bg-primary/[0.03] p-6 flex flex-col items-center justify-center text-center md:order-2 -mx-px">
-          <Trophy className="w-6 h-6 text-primary mb-3" strokeWidth={1.5} />
-          <p className="label-caps text-primary text-[10px] mb-2">AI Recommendation</p>
-          <p className="font-display font-black text-xl text-foreground tracking-tight mb-3">{winner.name}</p>
-          <p className="text-muted-foreground text-xs leading-relaxed max-w-[200px]">Higher overall match score with stronger alignment to job requirements.</p>
-          <div className={`mt-4 px-3 py-1 border ${tierBorderColor[winner.tier]} ${tierColor[winner.tier]} label-caps text-[9px]`}>
-            WINNER — TIER {winner.tier}
           </div>
         </div>
       </div>

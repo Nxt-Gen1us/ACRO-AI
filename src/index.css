@@ -27,6 +27,7 @@
     --ring: 14 100% 50%;
     --radius: 0px;
     --surface-elevated: 0 0% 6%;
+
     --sidebar-background: 0 0% 4%;
     --sidebar-foreground: 0 0% 98%;
     --sidebar-primary: 14 100% 50%;
@@ -39,10 +40,17 @@
 }
 
 @layer base {
-  * { @apply border-border; }
+  * {
+    @apply border-border;
+    touch-action: manipulation;
+  }
   body {
     @apply bg-background text-foreground;
     font-family: 'Inter', sans-serif;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Inter Tight', sans-serif;
@@ -57,4 +65,48 @@
   .label-caps {
     @apply uppercase tracking-widest text-xs font-medium;
   }
+}
+
+/* Disable touch zoom and prevent UI movement */
+html {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  overflow: hidden;
+}
+
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+  position: fixed;
+  width: 100%;
+  height: 100%;
+}
+
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+}
+
+/* Prevent highlight on tap */
+button, a, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Prevent text selection on double tap */
+* {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Allow text selection only where needed */
+p, span, div {
+  -webkit-user-select: none;
+  user-select: none;
 }

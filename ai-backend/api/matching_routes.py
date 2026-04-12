@@ -41,6 +41,7 @@ def _get_candidate_profile(candidate_id: str) -> dict:
         "id":               candidate_id,
         "full_name":        c.full_name,
         "email":            c.email,
+        "job_role":         c.job_role or "Software Developer",
         "skills":           [r.normalized_skill for r in skills if r.normalized_skill],
         "experience_years": round(total_years, 1),
     }
@@ -55,6 +56,7 @@ def _get_job(job_id: str) -> dict:
         "id":               str(j.id),
         "title":            j.title,
         "company":          j.company,
+        "job_role":         j.job_role or "Software Developer",
         "required_skills":  j.required_skills if isinstance(j.required_skills, list) else json.loads(j.required_skills or "[]"),
         "preferred_skills": j.preferred_skills if isinstance(j.preferred_skills, list) else json.loads(j.preferred_skills or "[]"),
     }
@@ -132,14 +134,18 @@ def match_one(req: MatchRequest):
 
 
 @router.post("/match/job/{job_id}/all")
-def match_all_for_job(job_id: str):
-    """Match ALL candidates against a specific job. Returns ranked leaderboard."""
+def match_all_for_job(job_id: str, threshold: float = 0.65):
+    """Match ALL candidates against a specific job with configurable threshold. Only matches candidates with same job_role."""
     job = _get_job(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
 
+    # Filter candidates by job_role
     with engine.connect() as conn:
-        candidate_ids = conn.execute(text("SELECT id FROM candidates")).fetchall()
+        candidate_ids = conn.execute(
+            text("SELECT id FROM candidates WHERE job_role = :job_role OR job_role IS NULL"),
+            {"job_role": job["job_role"]}
+        ).fetchall()
 
     candidates = []
     for row in candidate_ids:
@@ -153,9 +159,9 @@ def match_all_for_job(job_id: str):
         required_skills=job["required_skills"],
         preferred_skills=job["preferred_skills"],
         candidates=candidates,
+        threshold=threshold,
     )
 
-    # Save all matches to DB
     for r in results:
         _save_match(r)
 
@@ -163,15 +169,13 @@ def match_all_for_job(job_id: str):
         "success":    True,
         "job":        job["title"],
         "company":    job["company"],
+        "job_role":   job["job_role"],
+        "threshold":  threshold,
         "candidates": len(results),
-        "rankings":   [
-            {
-                "rank":         i + 1,
-                "candidate_id": r["candidate_id"],
-                "score":        r["match_score"],
-                "tier":         r["tier"],
-                "missing":      r["missing_skills"],
-            }
+        "rankings": [
+            {"rank": i+1, "candidate_id": r["candidate_id"],
+             "score": r["match_score"], "tier": r["tier"],
+             "missing": r["missing_skills"]}
             for i, r in enumerate(results)
         ],
         "full_results": results,
@@ -246,16 +250,21 @@ def get_candidate_matches(candidate_id: str):
 
 @router.get("/leaderboard/{job_id}")
 def get_job_leaderboard(job_id: str):
-    """Get ranked candidates for a job from saved matches."""
+    """Get ranked candidates for a job from saved matches. Only shows candidates with matching job_role."""
+    # Get job role first
+    job = _get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    
     with engine.connect() as conn:
         rows = conn.execute(text("""
             SELECT cm.match_score, cm.missing_skills, cm.match_details,
-                   c.id, c.full_name, c.email, c.location
+                   c.id, c.full_name, c.email, c.location, c.job_role
             FROM candidate_matches cm
             JOIN candidates c ON c.id = cm.candidate_id
-            WHERE cm.job_id = :id
+            WHERE cm.job_id = :id AND (c.job_role = :job_role OR c.job_role IS NULL)
             ORDER BY cm.match_score DESC
-        """), {"id": job_id}).fetchall()
+        """), {"id": job_id, "job_role": job["job_role"]}).fetchall()
 
     return [dict(r._mapping) for r in rows]
 
@@ -276,51 +285,6 @@ def pipeline_status():
     }
 
 
-@router.post("/match/job/{job_id}/all")
-def match_all_for_job(job_id: str, threshold: float = 0.65):
-    """Match ALL candidates against a specific job with configurable threshold."""
-    job = _get_job(job_id)
-    if not job:
-        raise HTTPException(status_code=404, detail="Job not found")
-
-    with engine.connect() as conn:
-        candidate_ids = conn.execute(text("SELECT id FROM candidates")).fetchall()
-
-    candidates = []
-    for row in candidate_ids:
-        profile = _get_candidate_profile(str(row.id))
-        if profile:
-            candidates.append(profile)
-
-    from agents.matching_agent import match_all_candidates_to_job
-    results = match_all_candidates_to_job(
-        job_id=job_id,
-        job_title=job["title"],
-        required_skills=job["required_skills"],
-        preferred_skills=job["preferred_skills"],
-        candidates=candidates,
-        threshold=threshold,
-    )
-
-    for r in results:
-        _save_match(r)
-
-    return {
-        "success":    True,
-        "job":        job["title"],
-        "company":    job["company"],
-        "threshold":  threshold,
-        "candidates": len(results),
-        "rankings": [
-            {"rank": i+1, "candidate_id": r["candidate_id"],
-             "score": r["match_score"], "tier": r["tier"],
-             "missing": r["missing_skills"]}
-            for i, r in enumerate(results)
-        ],
-        "full_results": results,
-    }
-
-
 @router.post("/match/all/all")
 def match_all_candidates_all_jobs(threshold: float = 0.65):
     """Match every candidate against every job with configurable threshold."""
@@ -331,7 +295,6 @@ def match_all_candidates_all_jobs(threshold: float = 0.65):
     candidates = [_get_candidate_profile(str(r.id)) for r in candidate_ids]
     candidates = [c for c in candidates if c]
 
-    from agents.matching_agent import match_all_candidates_to_job
     total_matches = 0
     for job_row in job_ids:
         job = _get_job(str(job_row.id))

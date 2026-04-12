@@ -102,3 +102,22 @@ def normalize_candidate(candidate_id: str):
     result = normalize_candidate_skills(candidate_id, raw_skills, taxonomy)
     _save_normalized_skills(candidate_id, result)
     return {"success": True, "candidate_id": candidate_id, "result": result}
+
+
+@router.get("/taxonomy")
+def get_taxonomy():
+    """Browse the full skill taxonomy grouped by category."""
+    taxonomy = _get_taxonomy_from_db()
+    grouped: dict = {}
+    for s in taxonomy:
+        cat = s["category"] or "Other"
+        grouped.setdefault(cat, []).append(s["skill_name"])
+    return {"total": len(taxonomy), "categories": grouped}
+
+
+@router.post("/taxonomy/load")
+def load_taxonomy_endpoint():
+    """Load taxonomy into ChromaDB vector store."""
+    taxonomy = _get_taxonomy_from_db()
+    count = load_taxonomy(taxonomy)
+    return {"success": True, "loaded": count}

@@ -30,6 +30,8 @@ const JobRanking = () => {
   const [rankings, setRankings] = useState<RankedCandidate[]>([]);
   const [loading, setLoading] = useState(false);
   const [comparing, setComparing] = useState<string[]>([]);
+  const [jobRoles, setJobRoles] = useState<string[]>([]);
+  const [selectedJobRole, setSelectedJobRole] = useState<string>("all");
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -37,13 +39,19 @@ const JobRanking = () => {
       .then(res => res.json())
       .then(setJobs)
       .catch(console.error);
+    
+    // Fetch unique job roles
+    fetch("http://localhost:3001/api/candidates/job-roles")
+      .then(res => res.json())
+      .then(data => setJobRoles(data.map((r: any) => r.job_role)))
+      .catch(console.error);
   }, []);
 
   const loadRankings = async (jobId: string) => {
     setLoading(true);
     setSelectedJob(jobId);
     try {
-      // First trigger matching for all candidates
+      // First trigger matching for all candidates with matching job role
       await fetch(`http://localhost:8000/api/v1/agent3/match/job/${jobId}/all`, {
         method: "POST",
       });
@@ -84,6 +92,9 @@ const JobRanking = () => {
   };
 
   const selectedJobData = jobs.find(j => j.id === selectedJob);
+  const filteredJobs = selectedJobRole === "all" 
+    ? jobs 
+    : jobs.filter(j => (j as any).job_role === selectedJobRole);
   const topCandidate = rankings.length > 0 ? rankings[0] : null;
 
   return (
@@ -107,8 +118,26 @@ const JobRanking = () => {
             <Target className="w-4 h-4 text-primary" />
             <span className="label-caps text-foreground text-[11px]">Select Job Position</span>
           </div>
+          
+          {/* Job Role Filter */}
+          {jobRoles.length > 0 && (
+            <div className="mb-4">
+              <label className="text-muted-foreground text-xs mb-2 block">Filter by Job Role:</label>
+              <select
+                value={selectedJobRole}
+                onChange={(e) => setSelectedJobRole(e.target.value)}
+                className="w-full md:w-64 px-3 py-2 border border-border bg-background text-foreground text-sm"
+              >
+                <option value="all">All Job Roles</option>
+                {jobRoles.map((role) => (
+                  <option key={role} value={role}>{role}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {jobs.map((job) => (
+            {filteredJobs.map((job) => (
               <button
                 key={job.id}
                 onClick={() => loadRankings(job.id)}
@@ -122,6 +151,9 @@ const JobRanking = () => {
                   {job.title}
                 </p>
                 <p className="text-muted-foreground text-xs mt-1">{job.company}</p>
+                {(job as any).job_role && (
+                  <p className="text-primary text-[10px] mt-1 uppercase">{(job as any).job_role}</p>
+                )}
                 <div className="flex gap-2 mt-2">
                   <span className="text-[10px] text-primary">{job.required_skills?.length || 0} required</span>
                   <span className="text-[10px] text-muted-foreground">{job.preferred_skills?.length || 0} preferred</span>
@@ -135,7 +167,7 @@ const JobRanking = () => {
           <div className="flex items-center justify-center py-12">
             <div className="flex items-center gap-3">
               <Sparkles className="w-5 h-5 text-primary animate-pulse" />
-              <span className="text-muted-foreground text-sm">Analyzing candidates...</span>
+              <span className="text-muted-foreground text-sm">Matching candidates with {selectedJobData?.job_role || 'this role'}...</span>
             </div>
           </div>
         )}

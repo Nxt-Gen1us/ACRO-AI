@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from api.routes import router
 from api.taxonomy_routes import router as taxonomy_router
 from api.matching_routes import router as matching_router
+from api.orchestrator_routes import router as orchestrator_router
 
 app = FastAPI(
     title="TalentMatch AI — Resume Parser",
@@ -27,6 +28,7 @@ app.add_middleware(
 app.include_router(router, prefix="/api/v1")
 app.include_router(taxonomy_router, prefix="/api/v1/agent2")
 app.include_router(matching_router, prefix="/api/v1/agent3")
+app.include_router(orchestrator_router, prefix="/api/v1/orchestrate")
 
 @app.get("/")
 def root():

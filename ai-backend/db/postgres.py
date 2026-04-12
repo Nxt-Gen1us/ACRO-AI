@@ -80,13 +80,14 @@ def save_candidate(parsed: dict) -> str:
     """Insert parsed candidate into DB and return UUID."""
     with engine.connect() as conn:
         result = conn.execute(text("""
-            INSERT INTO candidates (full_name, email, phone, location, summary)
-            VALUES (:full_name, :email, :phone, :location, :summary)
+            INSERT INTO candidates (full_name, email, phone, location, summary, job_role)
+            VALUES (:full_name, :email, :phone, :location, :summary, :job_role)
             ON CONFLICT (email) DO UPDATE
               SET full_name=EXCLUDED.full_name,
                   phone=EXCLUDED.phone,
                   location=EXCLUDED.location,
                   summary=EXCLUDED.summary,
+                  job_role=EXCLUDED.job_role,
                   updated_at=CURRENT_TIMESTAMP
             RETURNING id
         """), {
@@ -95,8 +96,18 @@ def save_candidate(parsed: dict) -> str:
             "phone":     parsed.get("phone") or "",
             "location":  parsed.get("location") or "",
             "summary":   parsed.get("summary") or "",
+            "job_role":  parsed.get("job_role") or "Software Developer",
         })
         candidate_id = str(result.fetchone()[0])
+
+        # Delete existing skills, experience, education, projects, certifications, publications
+        # to avoid duplicates when re-uploading the same resume
+        conn.execute(text("DELETE FROM candidate_skills WHERE candidate_id = :cid"), {"cid": candidate_id})
+        conn.execute(text("DELETE FROM candidate_experience WHERE candidate_id = :cid"), {"cid": candidate_id})
+        conn.execute(text("DELETE FROM candidate_education WHERE candidate_id = :cid"), {"cid": candidate_id})
+        conn.execute(text("DELETE FROM candidate_projects WHERE candidate_id = :cid"), {"cid": candidate_id})
+        conn.execute(text("DELETE FROM candidate_certifications WHERE candidate_id = :cid"), {"cid": candidate_id})
+        conn.execute(text("DELETE FROM candidate_publications WHERE candidate_id = :cid"), {"cid": candidate_id})
 
         # Skills — handle list of strings or list of dicts
         for skill in _to_list(parsed.get("skills")):
@@ -105,7 +116,6 @@ def save_candidate(parsed: dict) -> str:
             conn.execute(text("""
                 INSERT INTO candidate_skills (candidate_id, raw_skill, normalized_skill, skill_type)
                 VALUES (:cid, :raw, :raw, 'technical')
-                ON CONFLICT DO NOTHING
             """), {"cid": candidate_id, "raw": skill.strip()})
 
         # Experience

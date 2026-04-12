@@ -6,17 +6,42 @@ const router = Router();
 // GET all candidates (with their top skills)
 router.get("/", async (req, res) => {
   try {
-    const { rows } = await pool.query(`
+    const { job_role } = req.query;
+    let query = `
       SELECT
-        c.id, c.full_name AS name, c.email, c.phone, c.location, c.summary,
+        c.id, c.full_name AS name, c.email, c.phone, c.location, c.summary, c.job_role,
         COALESCE(
           json_agg(cs.normalized_skill ORDER BY cs.years_experience DESC) FILTER (WHERE cs.id IS NOT NULL),
           '[]'
         ) AS "topSkills"
       FROM candidates c
       LEFT JOIN candidate_skills cs ON cs.candidate_id = c.id
-      GROUP BY c.id
-      ORDER BY c.created_at DESC
+    `;
+    
+    const params = [];
+    if (job_role) {
+      query += ` WHERE c.job_role = $1`;
+      params.push(job_role);
+    }
+    
+    query += ` GROUP BY c.id ORDER BY c.created_at DESC`;
+    
+    const { rows } = await pool.query(query, params);
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET unique job roles
+router.get("/job-roles", async (req, res) => {
+  try {
+    const { rows } = await pool.query(`
+      SELECT DISTINCT job_role, COUNT(*) as count
+      FROM candidates
+      WHERE job_role IS NOT NULL
+      GROUP BY job_role
+      ORDER BY count DESC, job_role ASC
     `);
     res.json(rows);
   } catch (err) {
@@ -56,12 +81,12 @@ router.get("/:id", async (req, res) => {
 
 // POST create candidate
 router.post("/", async (req, res) => {
-  const { full_name, email, phone, location, summary } = req.body;
+  const { full_name, email, phone, location, summary, job_role } = req.body;
   try {
     const { rows } = await pool.query(
-      `INSERT INTO candidates (full_name, email, phone, location, summary)
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [full_name, email, phone, location, summary]
+      `INSERT INTO candidates (full_name, email, phone, location, summary, job_role)
+       VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+      [full_name, email, phone, location, summary, job_role || 'Software Developer']
     );
     res.status(201).json(rows[0]);
   } catch (err) {
