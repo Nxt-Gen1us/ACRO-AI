@@ -33,12 +33,12 @@ router.post("/", upload.single("resume"), async (req, res) => {
 
     console.log(`[UPLOAD] Forwarding ${req.file.originalname} (${req.file.size} bytes) to AI backend...`);
 
-    // Add timeout of 30 seconds for AI backend
+    // Add timeout of 120 seconds for AI backend (parsing can take time)
     const controller = new AbortController();
     const timeoutId = setTimeout(() => {
       console.log("[UPLOAD] Request timeout - aborting");
       controller.abort();
-    }, 30000);
+    }, 120000);
 
     let aiResponse;
     try {
@@ -93,8 +93,8 @@ router.post("/", upload.single("resume"), async (req, res) => {
     console.error("[UPLOAD] Error:", err.message);
     if (err.name === 'AbortError') {
       return res.status(504).json({
-        error: "AI parser request timed out after 30 seconds",
-        hint:  "Make sure FastAPI is running and responsive on port 8000"
+        error: "AI parser request timed out after 120 seconds",
+        hint:  "The AI backend is taking too long. Make sure FastAPI is running and responsive on port 8000"
       });
     }
     res.status(503).json({

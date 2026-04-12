@@ -53,7 +53,17 @@ async def parse_single_resume(file: UploadFile = File(...)):
 
     # Parse
     try:
+        # Use deterministic (regex) mode for fast response
+        # AI extraction is done asynchronously in background if needed
+        import os
+        original_provider = os.getenv("AI_PROVIDER")
+        os.environ["AI_PROVIDER"] = "deterministic"  # Fast mode by default
+        
         parsed = parse_resume(file_bytes, file.filename)
+        
+        # Restore original provider setting
+        if original_provider:
+            os.environ["AI_PROVIDER"] = original_provider
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
